@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penjana Imej CAIRO UTM</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for modal overlay */
+        .modal-overlay {
+            display: none; /* Hidden by default */
+            position: fixed;
+            inset: 0;
+            background-color: rgba(255, 255, 255, 0.75); /* White background with transparency */
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        /* Style for preventing body scroll when modal is open */
+        body.modal-open {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-white font-sans"> <!-- All backgrounds set to white -->
+
+    <div class="min-h-screen flex flex-col items-center justify-center p-4 bg-white"> <!-- All backgrounds set to white -->
+        <div class="bg-white shadow-xl rounded-lg p-6 md:p-8 w-full max-w-3xl transform transition-all duration-300 hover:scale-[1.01]"> <!-- All backgrounds set to white -->
+            <!-- UTM Logo and Manual Button -->
+            <div class="flex justify-between items-start mb-6">
+                <img
+                    src="logo.png"
+                    alt="CAIRO-UTM Logo"
+                    class="h-16 md:h-20 object-contain"
+                    onerror="this.onerror=null; this.src='https://placehold.co/100x50/cccccc/333333?text=Logo';"
+                />
+                <button
+                    id="open-manual-button"
+                    class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-md shadow-md transition-all duration-200 active:scale-95 flex items-center"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2h.01a1 1 0 000-2H9zm2 3a1 1 0 10-2 0v1a1 1 0 102 0v-1z" clip-rule="evenodd" />
+                    </svg>
+                    Manual Pengguna
+                </button>
+            </div>
+
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-gray-900 mb-6 text-center">
+                🖼️ Penjana Imej 🎨
+            </h1>
+            <p class="text-gray-700 dark:text-gray-700 text-center mb-8">
+                Masukkan penerangan imej yang anda inginkan di bawah dan kami akan menjana 4 pilihan untuk anda!
+            </p>
+
+            <div class="mb-6">
+                <label for="prompt-input" class="block text-sm font-medium text-gray-700 dark:text-gray-700 mb-2">
+                    Penerangan Imej:
+                </label>
+                <textarea
+                    id="prompt-input"
+                    class="w-full p-3 border border-gray-300 dark:border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-900 dark:text-gray-900 placeholder-gray-400 dark:placeholder-gray-400 transition-all duration-200 resize-y min-h-[100px]"
+                    placeholder="Contoh: Seekor kucing angora putih duduk di atas sofa merah, gaya realistik..."
+                    rows="4"
+                ></textarea>
+            </div>
+
+            <div id="error-message" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-6" role="alert" style="display: none;">
+                <strong class="font-bold">Ralat!</strong>
+                <span id="error-text" class="block sm:inline ml-2"></span>
+            </div>
+
+            <div class="flex justify-center mb-8">
+                <button
+                    id="generate-button"
+                    class="px-6 py-3 rounded-full text-white font-semibold shadow-lg
+                            transition-all duration-300 ease-in-out bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 active:scale-95
+                            flex items-center justify-center"
+                >
+                    <svg id="loading-spinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span id="button-text">Jana 4 Imej</span>
+                </button>
+            </div>
+
+            <div id="generated-images-section" class="mt-8 text-center bg-white p-4 rounded-lg shadow-inner" style="display: none;"> <!-- All backgrounds set to white -->
+                <h2 class="text-xl font-bold text-gray-900 dark:text-gray-900 mb-4">Imej Dijana:</h2>
+                <div id="image-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <!-- Generated images will be inserted here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Copyright Notice -->
+            <p class="text-gray-500 dark:text-gray-500 text-sm text-center mt-8">
+                © 2025 CAIRO UTM. Hak Cipta Terpelihara.
+            </p>
+
+            <!-- Contact Information -->
+            <div class="text-center mt-2 text-sm text-gray-600 dark:text-gray-600">
+                <a href="https://cairo.utm.my" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 dark:text-blue-600 dark:hover:text-blue-800 underline mx-2">
+                    cairo.utm.my
+                </a>
+                |
+                <a href="mailto:cairo@utm.my" class="text-blue-600 hover:text-blue-800 dark:text-blue-600 dark:hover:text-blue-800 underline mx-2">
+                    cairo@utm.my
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Manual Modal -->
+    <div id="user-manual-modal" class="modal-overlay">
+        <div class="bg-white shadow-xl rounded-lg p-6 md:p-8 max-w-xl w-full max-h-[90vh] overflow-y-auto relative"> <!-- All backgrounds set to white -->
+            <button
+                id="close-manual-button"
+                class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl"
+                aria-label="Tutup manual"
+            >
+                &times;
+            </button>
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-900 mb-4">
+                Manual Pengguna Aplikasi Penjana Imej
+            </h2>
+            <div class="text-gray-700 dark:text-gray-700 space-y-4 text-left">
+                <p>Selamat datang ke Aplikasi Penjana Imej CAIRO UTM! Aplikasi ini membolehkan anda menjana imej yang kreatif berdasarkan penerangan teks anda.</p>
+                <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-900">Cara Menggunakan:</h3>
+                <ol class="list-decimal list-inside space-y-2">
+                    <li>
+                        <span class="font-medium">Masukkan Penerangan:</span> Di dalam kotak teks yang berlabel "Penerangan Imej:", taipkan penerangan yang jelas dan terperinci tentang imej yang anda ingin jana. Contoh: "Seekor naga biru sedang terbang di atas gunung berapi, gaya fantasi, pencahayaan dramatik."
+                    </li>
+                    <li>
+                        <span class="font-medium">Jana Imej:</span> Klik butang <span class="font-medium bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-2 py-1 rounded-md">Jana 4 Imej</span>. Aplikasi akan memproses permintaan anda dan menjana empat imej unik berdasarkan penerangan anda. Proses ini mungkin mengambil sedikit masa.
+                    </li>
+                    <li>
+                        <span class="font-medium">Lihat dan Muat Turun:</span> Setelah imej selesai dijana, ia akan dipaparkan dalam grid di bawah. Anda boleh melihat setiap imej. Untuk menyimpan imej ke peranti anda, klik butang <span class="font-medium bg-green-500 text-white px-2 py-1 rounded-md">Muat Turun Imej</span> yang terdapat di bawah setiap imej.
+                    </li>
+                    <li>
+                        <span class="font-medium">Ulang:</span> Untuk menjana set imej baharu, cuma ubah penerangan di dalam kotak teks dan klik butang "Jana 4 Imej" sekali lagi.
+                    </li>
+                </ol>
+                <p>Jika anda menghadapi sebarang masalah atau mempunyai soalan, sila hubungi pasukan sokongan CAIRO UTM.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const promptInput = document.getElementById('prompt-input');
+        const generateButton = document.getElementById('generate-button');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const buttonText = document.getElementById('button-text');
+        const errorMessageDiv = document.getElementById('error-message');
+        const errorTextSpan = document.getElementById('error-text');
+        const generatedImagesSection = document.getElementById('generated-images-section');
+        const imageGrid = document.getElementById('image-grid');
+        const openManualButton = document.getElementById('open-manual-button');
+        const closeManualButton = document.getElementById('close-manual-button');
+        const userManualModal = document.getElementById('user-manual-modal');
+
+        // State variables (replacing React's useState)
+        let isLoading = false;
+
+        /**
+         * Displays an error message.
+         * @param {string} message - The error message to display.
+         */
+        function displayError(message) {
+            errorTextSpan.textContent = message;
+            errorMessageDiv.style.display = 'block';
+        }
+
+        /**
+         * Hides the error message.
+         */
+        function hideError() {
+            errorMessageDiv.style.display = 'none';
+            errorTextSpan.textContent = '';
+        }
+
+        /**
+         * Sets the loading state of the button.
+         * @param {boolean} loading - True to show loading, false otherwise.
+         */
+        function setLoading(loading) {
+            isLoading = loading;
+            generateButton.disabled = loading;
+            if (loading) {
+                loadingSpinner.classList.remove('hidden');
+                buttonText.textContent = 'Menjana Imej...';
+                generateButton.classList.add('bg-gray-400', 'cursor-not-allowed', 'animate-pulse');
+                generateButton.classList.remove('bg-gradient-to-r', 'from-blue-500', 'to-indigo-600', 'hover:from-blue-600', 'hover:to-indigo-700', 'active:scale-95');
+            } else {
+                loadingSpinner.classList.add('hidden');
+                buttonText.textContent = 'Jana 4 Imej';
+                generateButton.classList.remove('bg-gray-400', 'cursor-not-allowed', 'animate-pulse');
+                generateButton.classList.add('bg-gradient-to-r', 'from-blue-500', 'to-indigo-600', 'hover:from-blue-600', 'hover:to-indigo-700', 'active:scale-95');
+            }
+        }
+
+        /**
+         * Handles the image generation process.
+         * It calls the image generation API with the user's prompt to generate 4 images.
+         */
+        async function generateImage() {
+            const prompt = promptInput.value.trim();
+            if (!prompt) {
+                displayError('Sila masukkan penerangan untuk menjana imej.');
+                return;
+            }
+
+            setLoading(true);
+            hideError();
+            imageGrid.innerHTML = ''; // Clear previous images
+            generatedImagesSection.style.display = 'none';
+
+            try {
+                const payload = { instances: { prompt: prompt }, parameters: { "sampleCount": 4 } };
+                // Dalam persekitaran Canvas, kunci API akan disediakan secara automatik.
+                // Anda TIDAK perlu memasukkan kunci API di sini secara manual.
+                const apiKey = "AIzaSyCfU-jMgThF6SHXnVwSi0tfcCbEfBdrZek"; // Biarkan kosong seperti ini untuk Canvas
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+
+
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || 'Gagal menjana imej.');
+                }
+
+                const result = await response.json();
+
+                if (result.predictions && result.predictions.length > 0) {
+                    const generatedImageUrls = result.predictions
+                        .map(p => p.bytesBase64Encoded)
+                        .filter(Boolean)
+                        .map(base64Data => `data:image/png;base64,${base64Data}`);
+
+                    if (generatedImageUrls.length > 0) {
+                        displayImages(generatedImageUrls);
+                    } else {
+                        throw new Error('Tiada imej yang sah dijana. Struktur respons tidak dijangka.');
+                    }
+                } else {
+                    throw new Error('Tiada imej yang dijana. Struktur respons tidak dijangka.');
+                }
+            } catch (err) {
+                console.error("Ralat menjana imej:", err);
+                displayError(`Maaf, terdapat ralat: ${err.message}`);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        /**
+         * Displays the generated images in the grid.
+         * @param {string[]} imageUrls - An array of image data URLs.
+         */
+        function displayImages(imageUrls) {
+            imageGrid.innerHTML = ''; // Clear existing images
+            imageUrls.forEach((url, index) => {
+                const imageContainer = document.createElement('div');
+                imageContainer.className = "flex flex-col items-center p-3 border border-indigo-200 dark:border-indigo-200 rounded-lg shadow-md bg-white"; // All backgrounds set to white
+                imageContainer.innerHTML = `
+                    <img
+                        src="${url}"
+                        alt="Imej yang dijana ${index + 1}"
+                        class="max-w-full h-auto rounded-lg mb-3 object-contain"
+                        style="max-height: 300px;"
+                    />
+                    <button
+                        onclick="downloadImage('${url}', ${index})"
+                        class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-md shadow-sm transition-all duration-200 active:scale-95 flex items-center"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                        Muat Turun Imej ${index + 1}
+                    </button>
+                `;
+                imageGrid.appendChild(imageContainer);
+            });
+            generatedImagesSection.style.display = 'block';
+        }
+
+        /**
+         * Handles downloading a specific image.
+         * @param {string} url - The data URL of the image to download.
+         * @param {number} index - The index of the image for filename.
+         */
+        function downloadImage(url, index) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `imej-dijana-${index + 1}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Event Listeners
+        generateButton.addEventListener('click', generateImage);
+        openManualButton.addEventListener('click', () => {
+            userManualModal.classList.add('active');
+            document.body.classList.add('modal-open'); // Prevent body scroll
+        });
+        closeManualButton.addEventListener('click', () => {
+            userManualModal.classList.remove('active');
+            document.body.classList.remove('modal-open'); // Allow body scroll
+        });
+        userManualModal.addEventListener('click', (event) => {
+            if (event.target === userManualModal) {
+                userManualModal.classList.remove('active');
+                document.body.classList.remove('modal-open');
+            }
+        });
+
+    </script>
+</body>
+</html>
